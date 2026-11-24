@@ -1,0 +1,1 @@
+This plain text file is used to test photo format validation.

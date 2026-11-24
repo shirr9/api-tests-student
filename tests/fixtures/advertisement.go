@@ -2,7 +2,6 @@ package fixtures
 
 import (
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,6 +17,8 @@ const (
 	AdvertisementPrice    = 1290.50
 	AdvertisementQuantity = 2
 	titleSuffixLength     = 10
+	// AdvertisementPhotoPath задан относительно каталогов пакетов в tests/scenarios, откуда go test запускает тесты.
+	AdvertisementPhotoPath = "../advertisementCreate/photo.png"
 )
 
 type AdvertisementFixture struct {
@@ -32,11 +33,6 @@ func NewAdvertisementRequest(t *testing.T) models.CreateRequest {
 	title := strings.TrimSpace(os.Getenv("TEST_AD_TITLE"))
 	require.NotEmpty(t, title, "Укажите TEST_AD_TITLE в .env.override")
 
-	photos := []string{photoPath(t, "TEST_AD_PHOTO")}
-	if os.Getenv("TEST_AD_SECOND_PHOTO") != "" {
-		photos = append(photos, photoPath(t, "TEST_AD_SECOND_PHOTO"))
-	}
-
 	return models.CreateRequest{
 		Fields: map[string]string{
 			models.TitleField:       title + " " + utils.RandomString(titleSuffixLength),
@@ -44,7 +40,7 @@ func NewAdvertisementRequest(t *testing.T) models.CreateRequest {
 			models.PriceField:       strconv.FormatFloat(AdvertisementPrice, 'f', 2, 64),
 			models.QuantityField:    strconv.Itoa(AdvertisementQuantity),
 		},
-		PhotoPaths: photos,
+		PhotoPaths: []string{AdvertisementPhotoPath},
 	}
 }
 
@@ -70,13 +66,4 @@ func (ad *AdvertisementFixture) Delete(t *testing.T) {
 	t.Helper()
 	advertisements.DeleteAdvertisement(t, ad.token, ad.ID)
 	ad.deleted = true
-}
-
-// photoPath проверяет, что указан абсолютный путь к существующей фотографии.
-func photoPath(t *testing.T, key string) string {
-	t.Helper()
-	path := os.Getenv(key)
-	require.True(t, filepath.IsAbs(path), "Укажите абсолютный путь в %s в .env.override", key)
-	require.FileExists(t, path, "Фотография из %s не найдена", key)
-	return path
 }
